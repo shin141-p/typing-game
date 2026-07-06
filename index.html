@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>タイピングゲーム</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>タイピングゲーム</h1>
+
+    <section class="settings" aria-label="ゲーム設定">
+      <label for="duration">制限時間</label>
+      <select id="duration">
+        <option value="30">30秒</option>
+        <option value="60" selected>60秒</option>
+        <option value="90">90秒</option>
+      </select>
+      <button id="startButton" type="button">スタート</button>
+    </section>
+
+    <section class="stats" aria-label="プレイ状況">
+      <div><span>残り時間</span><strong id="timeLeft">60.0</strong><small>秒</small></div>
+      <div><span>平均タイプ数</span><strong id="averageKps">0.00</strong><small>打/秒</small></div>
+      <div><span>直近1秒</span><strong id="currentKps">0</strong><small>打/秒</small></div>
+      <div><span>完了</span><strong id="completedWords">0</strong><small>問</small></div>
+      <div><span>正確率</span><strong id="accuracy">100.0</strong><small>%</small></div>
+      <div><span>ミス</span><strong id="misses">0</strong><small>回</small></div>
+    </section>
+
+    <section id="game" class="game" aria-live="polite" tabindex="0">
+      <p id="message">スタートボタンを押してください</p>
+      <p id="japanese" class="japanese"></p>
+      <p id="romaji" class="romaji" aria-label="入力するローマ字"></p>
+      <p id="hint">ゲーム中はこのページでキーを入力してください（Escで強制終了）</p>
+    </section>
+
+    <section id="result" class="result" hidden>
+      <h2>結果</h2>
+      <p id="resultText"></p>
+    </section>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
