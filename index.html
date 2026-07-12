@@ -6,22 +6,12 @@
   <title>タイピングゲーム</title>
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="is-waiting">
   <main>
     <h1>タイピングゲーム</h1>
 
-    <section class="settings" aria-label="ゲーム設定">
-      <label for="duration">制限時間</label>
-      <select id="duration">
-        <option value="30">30秒</option>
-        <option value="60" selected>60秒</option>
-        <option value="90">90秒</option>
-      </select>
-      <button id="startButton" type="button">スタート</button>
-    </section>
-
     <section class="stats" aria-label="プレイ状況">
-      <div><span>残り時間</span><strong id="timeLeft">60.0</strong><small>秒</small></div>
+      <div class="time-stat"><span>残り時間</span><strong id="timeLeft">60.0</strong><small>秒</small></div>
       <div><span>平均タイプ数</span><strong id="averageKps">0.00</strong><small>打/秒</small></div>
       <div><span>直近1秒</span><strong id="currentKps">0</strong><small>打/秒</small></div>
       <div><span>完了</span><strong id="completedWords">0</strong><small>問</small></div>
@@ -29,7 +19,26 @@
       <div><span>ミス</span><strong id="misses">0</strong><small>回</small></div>
     </section>
 
+    <section class="growth-panel" aria-label="成長イメージ">
+      <img id="gameImage" class="game-image" src="evol_1.PNG" alt="成長中の画像">
+      <div class="growth-meter" aria-label="次の変化までのゲージ">
+        <div class="growth-meter-label">次の変化まで <strong id="growthRemaining">20</strong> 打</div>
+        <div class="growth-meter-track">
+          <div id="growthFill" class="growth-meter-fill"></div>
+        </div>
+      </div>
+    </section>
+
     <section id="game" class="game" aria-live="polite" tabindex="0">
+      <div class="settings" aria-label="ゲーム設定">
+        <label for="duration">制限時間</label>
+        <select id="duration">
+          <option value="30">30秒</option>
+          <option value="60" selected>60秒</option>
+          <option value="90">90秒</option>
+        </select>
+        <button id="startButton" type="button">スタート</button>
+      </div>
       <p id="message">スタートボタンを押してください</p>
       <p id="japanese" class="japanese"></p>
       <p id="romaji" class="romaji" aria-label="入力するローマ字"></p>

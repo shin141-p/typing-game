@@ -23,10 +23,15 @@ const ROMAJI_ALTERNATIVES = {
 };
 const ALTERNATIVE_KEYS = Object.keys(ROMAJI_ALTERNATIVES)
   .sort((a, b) => b.length - a.length);
+const EVOLUTION_IMAGES = ['evol_1.PNG', 'evol_2.PNG', 'evol_3.PNG', 'evol_4.PNG'];
+const EVOLUTION_STEP = 20;
 
 const elements = {
   duration: document.querySelector('#duration'),
   startButton: document.querySelector('#startButton'),
+  gameImage: document.querySelector('#gameImage'),
+  growthRemaining: document.querySelector('#growthRemaining'),
+  growthFill: document.querySelector('#growthFill'),
   timeLeft: document.querySelector('#timeLeft'),
   averageKps: document.querySelector('#averageKps'),
   currentKps: document.querySelector('#currentKps'),
@@ -60,10 +65,13 @@ function startGame() {
   state.duration = Number(elements.duration.value);
   state.playing = true;
   state.startedAt = performance.now();
+  document.body.classList.remove('is-waiting');
+  document.body.classList.add('is-playing');
   elements.duration.disabled = true;
   elements.startButton.textContent = 'リスタート';
   elements.result.hidden = true;
   elements.message.textContent = '';
+  updateGrowth();
   elements.game.focus();
   selectQuestion();
   updateStats(state.duration);
@@ -166,6 +174,7 @@ function handleCharacter(character) {
 
   state.correct += 1;
   state.recentCorrectTimes.push(performance.now());
+  updateGrowth();
   state.segmentInput = nextInput;
   state.activeOptions = matchingOptions;
 
@@ -231,9 +240,13 @@ function finishGame(forced = false) {
   ));
   state.playing = false;
   cancelAnimationFrame(animationId);
+  document.body.classList.remove('is-playing');
+  document.body.classList.add('is-waiting');
   elements.duration.disabled = false;
   elements.startButton.textContent = 'もう一度';
   elements.message.textContent = forced ? '強制終了しました' : '終了しました';
+  elements.japanese.textContent = '';
+  elements.romaji.replaceChildren();
   updateStats(0);
   elements.averageKps.textContent = (state.correct / elapsed).toFixed(2);
   const total = state.correct + state.misses;
@@ -242,8 +255,27 @@ function finishGame(forced = false) {
   elements.result.hidden = false;
 }
 
+function updateGrowth() {
+  const level = Math.min(
+    Math.floor(state.correct / EVOLUTION_STEP),
+    EVOLUTION_IMAGES.length - 1
+  );
+  const isMaxLevel = level === EVOLUTION_IMAGES.length - 1;
+  const progressInLevel = isMaxLevel
+    ? EVOLUTION_STEP
+    : state.correct % EVOLUTION_STEP;
+  const remaining = isMaxLevel
+    ? 0
+    : EVOLUTION_STEP - progressInLevel;
+
+  elements.gameImage.src = EVOLUTION_IMAGES[level];
+  elements.growthRemaining.textContent = isMaxLevel ? '0' : String(remaining);
+  elements.growthFill.style.width = `${progressInLevel / EVOLUTION_STEP * 100}%`;
+}
+
 elements.startButton.addEventListener('click', startGame);
 document.addEventListener('keydown', handleKeydown);
 document.addEventListener('click', () => {
   if (state.playing) elements.game.focus();
 });
+updateGrowth();
