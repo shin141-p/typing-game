@@ -10,7 +10,27 @@ const QUESTIONS = [
   { japanese: '落ち着いて入力', romaji: 'ochitsuitenyuuryoku' },
   { japanese: '回転寿司へ行こう', romaji: 'kaitenzushiheikou' },
   { japanese: 'キーボードを見ない', romaji: 'ki-bo-dowominai' },
-  { japanese: '集中して挑戦', romaji: 'shuuchuushitechousen' }
+  { japanese: '集中して挑戦', romaji: 'shuuchuushitechousen' },
+  { japanese: '朝日を浴びる', romaji: 'asahiwoabiru' },
+  { japanese: '鳥の声が響く', romaji: 'torinokoegahibiku' },
+  { japanese: '森の道を進む', romaji: 'morinomichiwosusumu' },
+  { japanese: '小さな地図を見る', romaji: 'chiisanachizuwomiru' },
+  { japanese: '風に背中を押される', romaji: 'kazenisenakawoosareru' },
+  { japanese: '古い橋を渡る', romaji: 'furuihashiwowataru' },
+  { japanese: '光る石を拾う', romaji: 'hikaruishiwohirou' },
+  { japanese: '丘の上で休む', romaji: 'okanouedeyasumu' },
+  { japanese: '新しい仲間に会う', romaji: 'atarashiinakamaniau' },
+  { japanese: '夕焼けまで歩く', romaji: 'yuuyakemadearuku' },
+  { japanese: '波の音を聞く', romaji: 'naminootowokiku' },
+  { japanese: '白い砂浜を歩く', romaji: 'shiroisunahamawoaruku' },
+  { japanese: '貝殻を集める', romaji: 'kaigarawoatsumeru' },
+  { japanese: '青い海が光る', romaji: 'aoiumigahikaru' },
+  { japanese: '船が沖へ進む', romaji: 'funegaokihesusumu' },
+  { japanese: '潮風が頬をなでる', romaji: 'shiokazegahoowonaderu' },
+  { japanese: 'カモメが空を飛ぶ', romaji: 'kamomegasorawotobu' },
+  { japanese: '冷たい水に触れる', romaji: 'tsumetaimizunifureru' },
+  { japanese: '夕暮れの港を見る', romaji: 'yuugurenominatowomiru' },
+  { japanese: '星が波間に映る', romaji: 'hoshiganamimaniutsuru' }
 ];
 
 // 同じ仮名に対して受け付ける代表的なローマ字表記。
@@ -24,11 +44,27 @@ const ROMAJI_ALTERNATIVES = {
 const ALTERNATIVE_KEYS = Object.keys(ROMAJI_ALTERNATIVES)
   .sort((a, b) => b.length - a.length);
 const EVOLUTION_IMAGES = ['evol_1.PNG', 'evol_2.PNG', 'evol_3.PNG', 'evol_4.PNG'];
-const EVOLUTION_STEP = 20;
+const EVOLUTION_SOUNDS = ['sound_1.mp3', 'sound_2.mp3', 'sound_3.mp3'];
+const DEFAULT_EVOLUTION_STEP = 30;
+const QUESTION_CLEAR_BONUS = 10;
+const HARD_EVOLUTION_STEP = 100;
+const HARD_DOUBLE_MISS_PENALTY = 10;
+const FINAL_EVOLUTION_IMAGE_SIZE = 96;
+const evolutionAudios = EVOLUTION_SOUNDS.map(source => {
+  const audio = new Audio(source);
+  audio.preload = 'auto';
+  if (source === 'sound_1.mp3') audio.volume = 0.65;
+  return audio;
+});
+const bgm = new Audio('music.mp3');
+bgm.loop = true;
+bgm.volume = 0.35;
+bgm.preload = 'auto';
+let bgmStarted = false;
 
 const elements = {
   duration: document.querySelector('#duration'),
-  startButton: document.querySelector('#startButton'),
+  difficulty: document.querySelector('#difficulty'),
   gameImage: document.querySelector('#gameImage'),
   growthRemaining: document.querySelector('#growthRemaining'),
   growthFill: document.querySelector('#growthFill'),
@@ -55,7 +91,9 @@ function createInitialState() {
     questionIndex: -1, segments: [], segmentIndex: 0,
     segmentInput: '', activeOptions: [], completedRomaji: '',
     correct: 0, misses: 0, questionMisses: 0, inputLockedUntil: 0,
-    completed: 0, recentCorrectTimes: []
+    completed: 0, recentCorrectTimes: [], evolutionLevel: 0,
+    evolutionStep: DEFAULT_EVOLUTION_STEP, growthPenalty: 0,
+    finalImageCopies: 0
   };
 }
 
@@ -63,14 +101,17 @@ function startGame() {
   cancelAnimationFrame(animationId);
   state = createInitialState();
   state.duration = Number(elements.duration.value);
+  state.evolutionStep = Number(elements.difficulty.value);
   state.playing = true;
   state.startedAt = performance.now();
   document.body.classList.remove('is-waiting');
   document.body.classList.add('is-playing');
   elements.duration.disabled = true;
-  elements.startButton.textContent = 'リスタート';
+  elements.difficulty.disabled = true;
   elements.result.hidden = true;
   elements.message.textContent = '';
+  clearFinalEvolutionImages();
+  playBgm();
   updateGrowth();
   elements.game.focus();
   selectQuestion();
@@ -136,7 +177,13 @@ function span(text, className) {
 }
 
 function handleKeydown(event) {
-  if (!state.playing) return;
+  if (!state.playing) {
+    if (event.code === 'Space') {
+      event.preventDefault();
+      startGame();
+    }
+    return;
+  }
   if (event.key === 'Escape') {
     event.preventDefault();
     finishGame(true);
@@ -166,7 +213,10 @@ function handleCharacter(character) {
       ? '2回ミスしたため、次の問題へ移ります（0.5秒待機）'
       : 'ミス：0.5秒間入力できません';
 
-    if (state.questionMisses >= 2) selectQuestion();
+    if (state.questionMisses >= 2) {
+      applyDoubleMissPenalty();
+      selectQuestion();
+    }
     clearLockMessageWhenReady();
     updateStats(getRemainingSeconds());
     return;
@@ -174,7 +224,7 @@ function handleCharacter(character) {
 
   state.correct += 1;
   state.recentCorrectTimes.push(performance.now());
-  updateGrowth();
+  updateGrowth(true);
   state.segmentInput = nextInput;
   state.activeOptions = matchingOptions;
 
@@ -201,6 +251,7 @@ function advanceSegment(completedOption) {
 
   if (state.segmentIndex === state.segments.length) {
     state.completed += 1;
+    updateGrowth(true);
     selectQuestion();
     return;
   }
@@ -243,8 +294,8 @@ function finishGame(forced = false) {
   document.body.classList.remove('is-playing');
   document.body.classList.add('is-waiting');
   elements.duration.disabled = false;
-  elements.startButton.textContent = 'もう一度';
-  elements.message.textContent = forced ? '強制終了しました' : '終了しました';
+  elements.difficulty.disabled = false;
+  elements.message.textContent = '';
   elements.japanese.textContent = '';
   elements.romaji.replaceChildren();
   updateStats(0);
@@ -255,26 +306,121 @@ function finishGame(forced = false) {
   elements.result.hidden = false;
 }
 
-function updateGrowth() {
+function updateGrowth(playSound = false) {
+  const growthPoints = getGrowthPoints();
+  const maxLevel = EVOLUTION_IMAGES.length - 1;
   const level = Math.min(
-    Math.floor(state.correct / EVOLUTION_STEP),
-    EVOLUTION_IMAGES.length - 1
+    Math.floor(growthPoints / state.evolutionStep),
+    maxLevel
   );
-  const isMaxLevel = level === EVOLUTION_IMAGES.length - 1;
-  const progressInLevel = isMaxLevel
-    ? EVOLUTION_STEP
-    : state.correct % EVOLUTION_STEP;
-  const remaining = isMaxLevel
-    ? 0
-    : EVOLUTION_STEP - progressInLevel;
+  const reachedFinalLevel = level === maxLevel;
+  const pointsAfterFinalLevel = Math.max(0, growthPoints - maxLevel * state.evolutionStep);
+  const progressInLevel = reachedFinalLevel
+    ? pointsAfterFinalLevel % state.evolutionStep
+    : growthPoints % state.evolutionStep;
+  const remaining = reachedFinalLevel
+    ? state.evolutionStep - progressInLevel
+    : state.evolutionStep - progressInLevel;
+  const finalImageCopies = Math.floor(pointsAfterFinalLevel / state.evolutionStep);
 
+  if (playSound && level > state.evolutionLevel) playEvolutionSound(level);
+  if (finalImageCopies > state.finalImageCopies) {
+    addFinalEvolutionImages(finalImageCopies - state.finalImageCopies);
+    state.finalImageCopies = finalImageCopies;
+  }
+  state.evolutionLevel = level;
   elements.gameImage.src = EVOLUTION_IMAGES[level];
-  elements.growthRemaining.textContent = isMaxLevel ? '0' : String(remaining);
-  elements.growthFill.style.width = `${progressInLevel / EVOLUTION_STEP * 100}%`;
+  elements.growthRemaining.textContent = String(remaining);
+  elements.growthFill.style.width = `${progressInLevel / state.evolutionStep * 100}%`;
 }
 
-elements.startButton.addEventListener('click', startGame);
+function getGrowthPoints() {
+  return Math.max(
+    0,
+    state.correct + state.completed * QUESTION_CLEAR_BONUS - state.growthPenalty
+  );
+}
+
+function applyDoubleMissPenalty() {
+  if (state.evolutionStep !== HARD_EVOLUTION_STEP) return;
+  state.growthPenalty += HARD_DOUBLE_MISS_PENALTY;
+  updateGrowth();
+}
+
+function addFinalEvolutionImages(count) {
+  for (let index = 0; index < count; index += 1) {
+    const position = getRandomPositionOutsideGameBox();
+    const image = document.createElement('img');
+    image.className = 'final-evolution-image';
+    image.src = EVOLUTION_IMAGES[EVOLUTION_IMAGES.length - 1];
+    image.alt = '';
+    image.style.left = `${position.x}px`;
+    image.style.top = `${position.y}px`;
+    document.body.append(image);
+  }
+}
+
+function getRandomPosition(areaSize, itemSize) {
+  return Math.floor(Math.random() * Math.max(1, areaSize - itemSize));
+}
+
+function getRandomPositionOutsideGameBox() {
+  const gameRect = elements.game.getBoundingClientRect();
+  const padding = 12;
+
+  for (let attempt = 0; attempt < 80; attempt += 1) {
+    const position = {
+      x: getRandomPosition(window.innerWidth, FINAL_EVOLUTION_IMAGE_SIZE),
+      y: getRandomPosition(window.innerHeight, FINAL_EVOLUTION_IMAGE_SIZE)
+    };
+    const imageRect = {
+      left: position.x,
+      right: position.x + FINAL_EVOLUTION_IMAGE_SIZE,
+      top: position.y,
+      bottom: position.y + FINAL_EVOLUTION_IMAGE_SIZE
+    };
+    const overlapsGameBox =
+      imageRect.right > gameRect.left - padding &&
+      imageRect.left < gameRect.right + padding &&
+      imageRect.bottom > gameRect.top - padding &&
+      imageRect.top < gameRect.bottom + padding;
+
+    if (!overlapsGameBox) return position;
+  }
+
+  return {
+    x: padding,
+    y: padding
+  };
+}
+
+function clearFinalEvolutionImages() {
+  document.querySelectorAll('.final-evolution-image').forEach(image => image.remove());
+}
+
+function playEvolutionSound(level) {
+  const audio = evolutionAudios[level - 1];
+  if (!audio) return;
+  audio.currentTime = 0;
+  const playResult = audio.play();
+  if (playResult) playResult.catch(() => {});
+}
+
+function playBgm() {
+  if (bgmStarted && !bgm.paused) return;
+  bgmStarted = true;
+  const playResult = bgm.play();
+  if (playResult) playResult.catch(() => {});
+}
+
+elements.difficulty.addEventListener('change', () => {
+  if (state.playing) return;
+  state.evolutionStep = Number(elements.difficulty.value);
+  updateGrowth();
+});
 document.addEventListener('keydown', handleKeydown);
+document.addEventListener('pointerdown', playBgm, { once: true });
+document.addEventListener('keydown', playBgm, { once: true });
 document.addEventListener('click', () => {
   if (state.playing) elements.game.focus();
 });

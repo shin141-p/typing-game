@@ -11,7 +11,7 @@
     <h1>タイピングゲーム</h1>
 
     <section class="stats" aria-label="プレイ状況">
-      <div class="time-stat"><span>残り時間</span><strong id="timeLeft">60.0</strong><small>秒</small></div>
+      <div class="time-stat"><span>残り時間</span><strong id="timeLeft">30.0</strong><small>秒</small></div>
       <div><span>平均タイプ数</span><strong id="averageKps">0.00</strong><small>打/秒</small></div>
       <div><span>直近1秒</span><strong id="currentKps">0</strong><small>打/秒</small></div>
       <div><span>完了</span><strong id="completedWords">0</strong><small>問</small></div>
@@ -22,7 +22,7 @@
     <section class="growth-panel" aria-label="成長イメージ">
       <img id="gameImage" class="game-image" src="evol_1.PNG" alt="成長中の画像">
       <div class="growth-meter" aria-label="次の変化までのゲージ">
-        <div class="growth-meter-label">次の変化まで <strong id="growthRemaining">20</strong> 打</div>
+        <div class="growth-meter-label">次の変化まで <strong id="growthRemaining">30</strong> 文字分</div>
         <div class="growth-meter-track">
           <div id="growthFill" class="growth-meter-fill"></div>
         </div>
@@ -33,21 +33,25 @@
       <div class="settings" aria-label="ゲーム設定">
         <label for="duration">制限時間</label>
         <select id="duration">
-          <option value="30">30秒</option>
-          <option value="60" selected>60秒</option>
+          <option value="30" selected>30秒</option>
+          <option value="60">60秒</option>
           <option value="90">90秒</option>
         </select>
-        <button id="startButton" type="button">スタート</button>
+        <label for="difficulty">難易度</label>
+        <select id="difficulty">
+          <option value="30" selected>やさしい</option>
+          <option value="60">ふつう</option>
+          <option value="100">むずかしい</option>
+        </select>
       </div>
-      <p id="message">スタートボタンを押してください</p>
+      <p id="message">スペースキーでスタート</p>
       <p id="japanese" class="japanese"></p>
       <p id="romaji" class="romaji" aria-label="入力するローマ字"></p>
-      <p id="hint">ゲーム中はこのページでキーを入力してください（Escで強制終了）</p>
-    </section>
-
-    <section id="result" class="result" hidden>
-      <h2>結果</h2>
-      <p id="resultText"></p>
+      <p class="rule-note">同じ問題で2回ミスすると、自動的に次の問題へ進みます。</p>
+      <p id="hint">スペースキーでスタート / ゲーム中はEscで強制終了</p>
+      <section id="result" class="result" hidden>
+        <p id="resultText"></p>
+      </section>
     </section>
   </main>
   <script src="app.js"></script>
